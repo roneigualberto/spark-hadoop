@@ -1,0 +1,41 @@
+services:
+  spark-master:
+    image: spark-hadoop
+    build: spark-hadoop/
+    entrypoint: ['./entrypoint.sh', 'master']
+    volumes:
+      - ./warehouse:/home/spark-hadoop/warehouse
+      - ./notebooks:/home/spark-hadoop/notebooks/notebooks
+    environment:
+      - SPARK_NO_DAEMONIZE=true
+    ports:
+      - 8888:8888
+      - 8080:8080
+      - 9870:9870
+      - 7077:7077
+      - 8088:8088
+  history-server:
+    image: spark-hadoop
+    entrypoint: ['./entrypoint.sh', 'history']
+    depends_on:
+      - spark-master
+    environment:
+      - SPARK_NO_DAEMONIZE=true
+    volumes:
+      - spark-logs:/opt/spark/spark-events
+    ports:
+      - '18080:18080'
+  spark-worker:
+    image: spark-hadoop
+    entrypoint: ['./entrypoint.sh', 'worker']
+    depends_on:
+      - spark-master
+    environment:
+      - SPARK_NO_DAEMONIZE=true
+    volumes:
+      - ./docker/spark/data:/opt/spark/data
+      - ./jobs:/opt/spark/apps
+      - spark-logs:/opt/spark/spark-events
+
+volumes:
+  spark-logs:
